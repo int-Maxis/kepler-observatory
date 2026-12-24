@@ -1,0 +1,53 @@
+name: Deploy Kepler Observatory
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extract project
+        run: |
+          mkdir site-src
+          unzip -q kepler-observatory-core.zip -d site-src
+          unzip -q kepler-observatory-textures.zip -d site-src
+      - name: Set texture paths for Pages
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          for (const name of fs.readdirSync('site-src/src')) {
+            if (name.endsWith('.tsx') || name.endsWith('.ts')) {
+              const file = path.join('site-src/src', name);
+              const source = fs.readFileSync(file, 'utf8');
+              fs.writeFileSync(file, source.replaceAll('/textures/', '/kepler-observatory/textures/'));
+            }
+          }
+          NODE
+      - name: Build site
+        working-directory: site-src
+        run: |
+          npm ci
+          npm run build -- --base=/kepler-observatory/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site-src/dist
+  deploy:
+    environment: github-pages
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy
+        uses: actions/deploy-pages@v4
