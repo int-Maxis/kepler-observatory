@@ -23,6 +23,7 @@ jobs:
           mkdir site-src
           unzip -q kepler-observatory-core.zip -d site-src
           unzip -q kepler-observatory-textures.zip -d site-src
+          cp SolarEjecta.tsx PlanetSurfaces.tsx Scene.tsx site-src/src/
       - name: Set texture paths for Pages
         run: |
           node <<'NODE'
